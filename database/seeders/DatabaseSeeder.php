@@ -6,20 +6,37 @@ use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
+/**
+ * Master seeder which decides what seeder to execute by using php artisan db:seed
+ */
 class DatabaseSeeder extends Seeder
 {
     use WithoutModelEvents;
 
-    /**
-     * Seed the application's database.
-     */
+    // RequestStatusSeeder
     public function run(): void
     {
-        // User::factory(10)->create();
+        // $this refers to the current DatabaseSeeder object.
+        // $this->call(...) Run another seeder.
+        // RequestStatusSeeder::class tells Laravel exactly which seeder to execute.
+        // plain words: From DatabaseSeeder, execute RequestStatusSeeder.
+        // flow:
+        // php artisan db:seed -> DatabaseSeeder -> $this->call(RequestStatusSeeder::class) -> RequestStatusSeeder -> RequestStatus::create(...) -> request_statuses table
+        $this->call(RequestStatusSeeder::class);
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        // departments table
+        $this->call(DepartmentSeeder::class);
+
+        // positions table
+        $this->call(PositionSeeder::class);
+
+        // employees table
+        $this->call(EmployeeSeeder::class);
+
+        // employee_request table
+        $this->call(EmployeeRequestSeeder::class);
+
+        // 
+
     }
 }

@@ -1,58 +1,436 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Employee Request System
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+## Описание проекта
 
-## About Laravel
+Данное приложение представляет собой систему учёта заявок сотрудников.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+На текущем этапе реализована архитектура базы данных, модели, связи между сущностями, миграции, фабрики и заполнение базы тестовыми данными.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+Проект разработан на Laravel и построен с использованием Eloquent ORM.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+---
 
-## Learning Laravel
+# Используемые технологии
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+- PHP 8.4
+- Laravel 13
+- MySQL 8
+- Eloquent ORM
+- Composer
+- Faker
+- Laravel Factories
+- Laravel Seeders
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+---
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+# Структура базы данных
 
-## Agentic Development
+Проект состоит из пяти основных таблиц.
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## departments
 
-```bash
-composer require laravel/boost --dev
+Хранит список подразделений компании.
 
-php artisan boost:install
+Пример:
+
+| id  | name            |
+| --- | --------------- |
+| 1   | IT              |
+| 2   | Human Resources |
+
+Связь:
+
+Одной записи из таблицы **departments** могут соответствовать несколько сотрудников из таблицы **employees**.
+
+```
+departments.id
+        │
+        ▼
+employees.department_id
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+---
 
-## Contributing
+## positions
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Хранит список должностей сотрудников.
 
-## Code of Conduct
+Пример:
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+| id  | name      |
+| --- | --------- |
+| 1   | Developer |
+| 2   | Manager   |
 
-## Security Vulnerabilities
+Связь:
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Одной записи из таблицы **positions** могут соответствовать несколько сотрудников из таблицы **employees**.
 
-## License
+```
+positions.id
+        │
+        ▼
+employees.position_id
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+---
+
+## employees
+
+Хранит сотрудников компании.
+
+Основные поля:
+
+- full_name
+- department_id
+- position_id
+
+Связи:
+
+Каждый сотрудник принадлежит одному подразделению.
+
+```
+employees.department_id
+        │
+        ▼
+departments.id
+```
+
+Каждый сотрудник занимает одну должность.
+
+```
+employees.position_id
+        │
+        ▼
+positions.id
+```
+
+Один сотрудник может создать много заявок.
+
+```
+employees.id
+        │
+        ▼
+employee_requests.author_id
+```
+
+Один сотрудник также может быть назначен исполнителем большого количества заявок.
+
+```
+employees.id
+        │
+        ▼
+employee_requests.assignee_id
+```
+
+---
+
+## request_statuses
+
+Хранит возможные статусы заявки.
+
+На данный момент используются:
+
+- New
+- In Progress
+- Completed
+
+Связь:
+
+Один статус может использоваться многими заявками.
+
+```
+request_statuses.id
+        │
+        ▼
+employee_requests.status_id
+```
+
+---
+
+## employee_requests
+
+Хранит сами заявки сотрудников.
+
+Основные поля:
+
+- number
+- author_id
+- assignee_id
+- description
+- deadline
+- status_id
+
+Каждая запись в таблице представляет одну отдельную заявку сотрудника.
+
+```
+employee_requests
+
+Request #1
+Request #2
+Request #3
+...
+```
+
+Каждая заявка:
+
+- создана одним сотрудником;
+- назначена одному сотруднику;
+- имеет один текущий статус.
+
+# Как работают Migration, Model, Factory и Seeder
+
+Во время разработки каждая часть Laravel отвечает только за свою задачу.
+
+## 1. Migration
+
+**Назначение**
+
+Создаёт структуру таблиц базы данных.
+
+Например:
+
+```php
+$table->foreignId('department_id')->constrained();
+```
+
+После выполнения миграции в базе данных создаётся внешний ключ:
+
+```text
+employees.department_id
+        │
+        ▼
+departments.id
+```
+
+Важно понимать:
+
+**Migration создаёт структуру базы данных, но не вставляет данные.**
+
+---
+
+## 2. Model
+
+**Назначение**
+
+Сообщает Laravel, как использовать уже существующие связи базы данных.
+
+Например:
+
+```php
+public function department()
+{
+    return $this->belongsTo(Department::class);
+}
+```
+
+Laravel автоматически понимает, что необходимо использовать:
+
+```text
+employees.department_id
+        │
+        ▼
+departments.id
+```
+
+Важно понимать:
+
+**Model не создаёт таблицы и не создаёт внешний ключ.**
+
+Он использует связь, которая уже была создана Migration.
+
+---
+
+## 3. Factory
+
+**Назначение**
+
+Описывает, как должна выглядеть **одна** тестовая запись.
+
+Например, EmployeeFactory создаёт одного сотрудника:
+
+```text
+Employee
+
+full_name = Иван Иванов
+department_id = 2
+position_id = 4
+```
+
+Factory **не сохраняет запись в базу данных**.
+
+Он только генерирует данные.
+
+---
+
+## 4. Seeder
+
+**Назначение**
+
+Определяет, сколько записей необходимо создать.
+
+Например:
+
+```php
+Employee::factory()
+    ->count(1000)
+    ->create();
+```
+
+означает:
+
+```text
+Использовать EmployeeFactory
+            │
+            ▼
+Сгенерировать 1000 сотрудников
+            │
+            ▼
+Сохранить их в таблицу employees
+```
+
+Seeder использует Factory столько раз, сколько указано в `count()`.
+
+---
+
+# Полный процесс создания тестовых данных
+
+```text
+Migration
+        │
+        ▼
+Создаёт таблицы базы данных
+
+        │
+        ▼
+
+Model
+        │
+        ▼
+Описывает связи между таблицами
+
+        │
+        ▼
+
+Factory
+        │
+        ▼
+Генерирует одну тестовую запись
+
+        │
+        ▼
+
+Seeder
+        │
+        ▼
+Определяет количество создаваемых записей
+
+        │
+        ▼
+
+MySQL
+        │
+        ▼
+Сохраняет записи в таблицах
+```
+
+---
+
+# Реализовано
+
+- Создан Laravel-проект.
+- Спроектирована структура базы данных.
+- Реализованы миграции.
+- Настроены внешние ключи.
+- Реализованы связи Eloquent между моделями.
+- Созданы Factory для генерации тестовых данных.
+- Созданы Seeder для заполнения базы данных.
+- Реализована генерация тестовых сотрудников.
+- Реализована генерация тестовых заявок.
+
+---
+
+# Запуск проекта
+
+## Основные команды проекта
+
+### Проверка версий
+
+```bash
+composer --version
+```
+
+Проверить установленную версию Composer.
+
+```bash
+php --version
+```
+
+Проверить установленную версию PHP.
+
+```bash
+node -v
+npm -v
+```
+
+Проверить версии Node.js и npm.
+
+```bash
+git --version
+```
+
+Проверить установленную версию Git.
+
+```bash
+/Applications/MAMP/Library/bin/mysql80/bin/mysql --version
+```
+
+Проверить версию MySQL, используемую MAMP.
+
+---
+
+### Запуск проекта
+
+```bash
+php artisan serve
+```
+
+Запустить встроенный веб-сервер Laravel.
+
+---
+
+### Работа с базой данных
+
+```bash
+php artisan migrate
+```
+
+Создать таблицы в базе данных на основе всех миграций проекта.
+
+```bash
+php artisan migrate:fresh --seed
+```
+
+Удалить все существующие таблицы, создать их заново и заполнить тестовыми данными.
+
+---
+
+### Генерация файлов Laravel
+
+```bash
+php artisan make:model Employee -m
+```
+
+Создать модель Employee и одновременно создать миграцию.
+
+```bash
+php artisan make:factory EmployeeFactory --model=Employee
+```
+
+Создать фабрику для генерации тестовых сотрудников.
+
+```bash
+php artisan make:seeder EmployeeSeeder
+```
+
+Создать сидер для заполнения таблицы employees.
